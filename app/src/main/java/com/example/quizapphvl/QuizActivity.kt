@@ -5,6 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
+import android.util.Base64
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
@@ -26,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.livedata.observeAsState
 import androidx.compose.ui.platform.testTag
 import androidx.lifecycle.viewmodel.compose.viewModel
+import java.io.FileInputStream
 
 class QuizActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -151,8 +155,39 @@ fun verifyAnswer(itemCorrectId: Int, itemId: Int) : Boolean {
 
 fun getBitmapFromUriResource(context: Context, uri: Uri?): Bitmap? {
     if (uri == null) return null
+    Log.d("VS", uri.toString())
+    val cp = context.contentResolver
+    val newUri = Uri.parse("content://com.example.quizapphvl.provider/image/"+uri.lastPathSegment)
+    Log.d("VS", newUri.toString())
+    val sizeQ = cp.query(newUri, arrayOf("name", "offset", OpenableColumns.SIZE), null, null)
+    assert(sizeQ != null && sizeQ.count == 1)
+    val fd = cp.openFile(newUri, "r", null)
+    assert(sizeQ!!.moveToFirst())
+    val col = sizeQ!!.getColumnIndex(OpenableColumns.SIZE)
+    val colN = sizeQ!!.getColumnIndex("name")
+    val colO = sizeQ!!.getColumnIndex("offset")
+    // assert(fd!!.length.toInt() == sizeQ?.getInt(col), { sizeQ.getString(colN) + ": "+fd!!.length.toInt().toString() + " / " + sizeQ?.getInt(col).toString() })
+    val size = sizeQ!!.getInt(col)
+    Log.d("VS-fd", fd.toString())
+    val fis = FileInputStream(fd!!.fileDescriptor)
+    // 0 for Media Gallery pics
+    fis.channel.position(sizeQ!!.getInt(colO).toLong())
+    val buffer = ByteArray(size!!.toInt())
+    // Log.d("VS bufff", buffer.size.toString() + " / " + fd!!.startOffset.toInt())
+    val bytesRead = fis.read(buffer,0 , size!!.toInt())
+    val b = Base64.encodeToString(buffer, Base64.DEFAULT)
+    Log.d("VS read", bytesRead.toString() + ":" + b)
+    return BitmapFactory.decodeByteArray(buffer,0, bytesRead)
 
     return try {
+        context.contentResolver.openAssetFileDescriptor(newUri, "r")?.use { afd ->
+            afd.createInputStream().use { inputStream ->
+                BitmapFactory.decodeStream(inputStream)
+            }
+        }
+    } catch (e: Exception) {
+        Log.e("VS", "Error decoding bitmap from URI: $newUri", e)
+        // Fallback for android.resource URIs directly
         if (uri.scheme == "android.resource") {
             val resId = uri.lastPathSegment?.toIntOrNull()
             if (resId != null) {

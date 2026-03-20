@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -38,10 +39,10 @@ import kotlinx.coroutines.launch
 data class GalleryItem1(
     @PrimaryKey(autoGenerate = true) val idItem: Int = 0,
     @ColumnInfo(name = "name") val name: String,
-    @ColumnInfo(name = "imageUri") val imageUri: Uri?
+    @ColumnInfo(name = "imageUri") val imageUri: Uri?,
+    @ColumnInfo(name = OpenableColumns.SIZE) val size: Int = 0,
+    @ColumnInfo(name = "offset") val offset: Int = 0,
 )
-
-
 
 /**
  * This class creates the database
@@ -55,12 +56,14 @@ abstract class GalleryDatabase : RoomDatabase() {
     companion object {
         @Volatile
         private var INSTANCE: GalleryDatabase? = null
+        private var CONTEXT: Context? = null
 
         /**
          * @return INSTANCE - unique instance of the database
          * */
         fun getDatabase(context: Context, scope: CoroutineScope): GalleryDatabase {
             return INSTANCE ?: synchronized(this) {
+                CONTEXT = context.applicationContext
                 val instance = Room.databaseBuilder(
                     context.applicationContext,
                     GalleryDatabase::class.java,
@@ -79,16 +82,14 @@ abstract class GalleryDatabase : RoomDatabase() {
 
         override fun onCreate(db: SupportSQLiteDatabase) {
             super.onCreate(db)
-
             INSTANCE?.let { database ->
                 CoroutineScope(Dispatchers.IO).launch {
                     val dao = database.imageDao()
-
-                    dao.insertImage(GalleryItem1(1, "Nauru", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.nr}")))
-                    dao.insertImage(GalleryItem1(2, "Spain", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.es}")))
-                    dao.insertImage(GalleryItem1(3, "Norway", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.no}")))
-                    dao.insertImage(GalleryItem1(4, "French", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.fr}")))
-                    dao.insertImage(GalleryItem1(5, "Mexico", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.mx}")))
+                    dao.insertImage(GalleryItem1(1, "Nauru", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.nr}"), size=CONTEXT!!.resources.openRawResourceFd(R.drawable.nr.toInt()).length.toInt(), offset=CONTEXT!!.resources.openRawResourceFd(R.drawable.nr.toInt()).startOffset.toInt()))
+                    dao.insertImage(GalleryItem1(2, "Spain", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.es}"), size=CONTEXT!!.resources.openRawResourceFd(R.drawable.es.toInt()).length.toInt(), offset=CONTEXT!!.resources.openRawResourceFd(R.drawable.es.toInt()).startOffset.toInt()))
+                    dao.insertImage(GalleryItem1(3, "Norway", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.no}"), size=CONTEXT!!.resources.openRawResourceFd(R.drawable.no.toInt()).length.toInt(), offset=CONTEXT!!.resources.openRawResourceFd(R.drawable.no.toInt()).startOffset.toInt()))
+                    dao.insertImage(GalleryItem1(4, "French", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.fr}"), size=CONTEXT!!.resources.openRawResourceFd(R.drawable.fr.toInt()).length.toInt(), offset=CONTEXT!!.resources.openRawResourceFd(R.drawable.fr.toInt()).startOffset.toInt()))
+                    dao.insertImage(GalleryItem1(5, "Mexico", Uri.parse("android.resource://com.example.quizapphvl/${R.drawable.mx}"), size=CONTEXT!!.resources.openRawResourceFd(R.drawable.mx.toInt()).length.toInt(), offset=CONTEXT!!.resources.openRawResourceFd(R.drawable.mx.toInt()).startOffset.toInt()))
                 }
             }
         }

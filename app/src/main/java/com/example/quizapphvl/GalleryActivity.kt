@@ -169,7 +169,7 @@ fun ShowButtons(model: MyElementsViewModel) {
             confirmButton = {
                 Button(onClick = {
                     if (inputName.isNotBlank() && tempUri != null) {
-                        model.insert(GalleryItem1(0, inputName, tempUri))
+                        model.insert(GalleryItem1(0, inputName, tempUri, size=context.contentResolver.openFile(tempUri!!, "r", null)!!.statSize.toInt()))
                         showDialog = false
                         inputName = ""
                         tempUri = null

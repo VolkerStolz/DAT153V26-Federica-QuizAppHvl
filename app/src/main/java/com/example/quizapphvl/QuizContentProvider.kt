@@ -1,11 +1,20 @@
 package com.example.quizapphvl
 
+import android.R
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.res.AssetFileDescriptor
 import android.database.Cursor
+import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.ParcelFileDescriptor
+import android.provider.OpenableColumns
+import android.util.Base64
+import android.util.Log
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import java.io.ByteArrayInputStream
 
 class QuizContentProvider : ContentProvider() {
 
@@ -20,8 +29,16 @@ class QuizContentProvider : ContentProvider() {
             .getDatabase(context!!, CoroutineScope(Dispatchers.IO))
             .openHelper
             .readableDatabase
-
-        return db.query("SELECT name, imageUri FROM image")
+        Log.d("VS-s", "query: " + p0.toString())
+        var where = ""
+        try {
+            val lp = p0.lastPathSegment
+            if (lp != null && lp.toInt() > 0) {
+                where = "WHERE imageUri = 'android.resource://com.example.quizapphvl/"+lp+"'"
+            }
+        } catch (e: NumberFormatException) {}
+        Log.d("VS-q", where)
+        return db.query("SELECT idItem, name, imageUri, ${OpenableColumns.SIZE}, offset FROM image ${where}")
     }
 
 
@@ -45,6 +62,11 @@ class QuizContentProvider : ContentProvider() {
         return true
     }
 
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor? {
+        assert(mode=="r")
+        Log.d("VS-server", uri.toString())
+        return context?.resources?.openRawResourceFd(uri.lastPathSegment.toString().toInt())!!.parcelFileDescriptor
+    }
 
     override fun update(
         p0: Uri,
